@@ -2,9 +2,9 @@ from typing import Optional
 
 
 MULTIPLIERS = {
-    "minor": 0.9,
-    "moderate": 0.7,
-    "severe": 0.5,
+    "minor": 0.95,    # 5% reduction for minor damage
+    "moderate": 0.85, # 15% reduction for moderate damage  
+    "severe": 0.65,  # 35% reduction for severe damage
 }
 
 

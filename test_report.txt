@@ -1,0 +1,45 @@
+
+=== DAMAGE DETECTION TEST REPORT ===
+
+Total Tests: 6
+Successful: 6
+Failed: 0
+Success Rate: 100.0%
+
+=== SUCCESSFUL TESTS ===
+
+Image: scratch.jpg
+  - Regions: 21
+  - Severity: severe
+  - Damage Types: {'crack': 3, 'glass_damage': 0, 'dent': 0, 'bumper_damage': 0, 'scratch': 17, 'paint_damage': 1}
+  - Detection Time: 0.03s
+
+Image: swift dent 2.jpg
+  - Regions: 22
+  - Severity: severe
+  - Damage Types: {'crack': 0, 'glass_damage': 0, 'dent': 0, 'bumper_damage': 1, 'scratch': 20, 'paint_damage': 1}
+  - Detection Time: 0.03s
+
+Image: swift dent.jpg
+  - Regions: 11
+  - Severity: moderate
+  - Damage Types: {'crack': 0, 'glass_damage': 0, 'dent': 0, 'bumper_damage': 1, 'scratch': 9, 'paint_damage': 1}
+  - Detection Time: 0.03s
+
+Image: swift vdi.jpg
+  - Regions: 44
+  - Severity: severe
+  - Damage Types: {'crack': 4, 'glass_damage': 0, 'dent': 0, 'bumper_damage': 1, 'scratch': 38, 'paint_damage': 1}
+  - Detection Time: 0.03s
+
+Image: volk.jpg
+  - Regions: 32
+  - Severity: severe
+  - Damage Types: {'crack': 3, 'glass_damage': 0, 'dent': 0, 'bumper_damage': 1, 'scratch': 27, 'paint_damage': 1}
+  - Detection Time: 0.03s
+
+Image: xuv700.jpg
+  - Regions: 32
+  - Severity: severe
+  - Damage Types: {'crack': 5, 'glass_damage': 0, 'dent': 0, 'bumper_damage': 1, 'scratch': 25, 'paint_damage': 1}
+  - Detection Time: 0.03s

@@ -3,27 +3,25 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
+from starlette.responses import RedirectResponse
 from typing import Optional
 import os
 
-from cv.damage import detect_damage
-from pricing.fetch import fetch_market_prices
-from services.valuation import apply_damage_multiplier
-from utils import ensure_dirs, save_image_bytes, bgr_image_to_png_bytes, generate_filename
+from .cv.damage import detect_damage
+from .pricing.fetch import fetch_market_prices
+from .services.valuation import apply_damage_multiplier
+from .utils import ensure_dirs, save_image_bytes, bgr_image_to_png_bytes, generate_filename
 
-# -------------------------------
-# Paths
-# -------------------------------
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 STATIC_DIR = os.path.join(PROJECT_ROOT, "static")
 TEMPLATES_DIR = os.path.join(PROJECT_ROOT, "templates")
+
 ensure_dirs([STATIC_DIR, TEMPLATES_DIR])
 
-# -------------------------------
-# FastAPI app
-# -------------------------------
 app = FastAPI(title="Car Damage Detection & Valuation")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -31,12 +29,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
-# -------------------------------
-# Routes
-# -------------------------------
+
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
@@ -53,6 +50,7 @@ async def analyze(
     city: Optional[str] = Form(None),
 ):
     image_bytes = await image.read()
+
     damage_result = detect_damage(image_bytes)
     annotated_png = bgr_image_to_png_bytes(damage_result.annotated_bgr)
     img_filename = generate_filename(prefix="annotated_", ext=".png")
@@ -63,6 +61,28 @@ async def analyze(
     prices = [l.price for l in listings if l.price is not None]
     avg_price = sum(prices) / len(prices) if prices else None
     adjusted_price = apply_damage_multiplier(avg_price, damage_result.severity) if avg_price is not None else None
+    
+    # Get original price when car was new
+    from app.pricing.fetch import _get_original_price
+    original_price = _get_original_price(make, model, year)
+    
+    # Filter and sort listings by relevance and price proximity
+    filtered_listings = []
+    for listing in listings:
+        if listing.price is not None:
+            # Calculate price difference from our calculated price
+            if adjusted_price:
+                price_diff = abs(listing.price - adjusted_price)
+                listing.price_diff = price_diff
+            else:
+                listing.price_diff = float('inf')
+            filtered_listings.append(listing)
+    
+    # Sort by price proximity to our calculated price
+    filtered_listings.sort(key=lambda x: x.price_diff)
+    
+    # Take top 6 most relevant listings
+    relevant_listings = filtered_listings[:6]
 
     return templates.TemplateResponse(
         "result.html",
@@ -71,9 +91,12 @@ async def analyze(
             "image_url": f"/static/{img_filename}",
             "severity": damage_result.severity,
             "num_regions": damage_result.num_regions,
+            "damage_types": damage_result.damage_types,
+            "total_damage_area": damage_result.total_damage_area,
             "avg_price": avg_price,
             "adjusted_price": adjusted_price,
-            "listings": listings,
+            "original_price": original_price,
+            "listings": relevant_listings,
             "make": make,
             "model": model,
             "year": year,
@@ -88,9 +111,3 @@ async def health():
     return {"status": "ok"}
 
 
-# -------------------------------
-# Local testing
-# -------------------------------
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
